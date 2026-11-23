@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from tradepulse.core.database import async_session_maker
 from tradepulse.repositories.asset import AssetRepository
+from tradepulse.repositories.user import UserRepository
 
 
 class IUnitOfWork(ABC):
@@ -53,6 +54,7 @@ class UnitOfWork(IUnitOfWork):
 
         # 2. Инициализируем репозитории с одной общей сессией
         self.assets = AssetRepository(session=self._session)
+        self.users = UserRepository(self._session)
         return self
 
     async def __aexit__(
