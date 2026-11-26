@@ -10,9 +10,35 @@ from tradepulse.models.asset import Asset
 pytestmark = pytest.mark.integration
 
 
+@pytest.fixture
+async def auth_headers(async_client: AsyncClient) -> dict[str, str]:
+    """Регистрирует пользователя, логинится и возвращает заголовок Authorization."""
+    register_payload = {
+        "email": "assets_tester@tradepulse.io",
+        "username": "assets_tester",
+        "password": "StrongPassword123!",
+    }
+    register_response = await async_client.post(
+        "/api/v1/auth/register", json=register_payload
+    )
+    assert register_response.status_code == 201
+
+    login_response = await async_client.post(
+        "/api/v1/auth/login",
+        json={
+            "login": "assets_tester@tradepulse.io",
+            "password": "StrongPassword123!",
+        },
+    )
+    assert login_response.status_code == 200
+    token = login_response.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
 async def test_create_asset_success(
     async_client: AsyncClient,
     test_engine: AsyncEngine,
+    auth_headers: dict[str, str],
 ) -> None:
     """Успешное создание актива через API и проверка записи в таблице assets."""
     # Arrange
@@ -24,7 +50,9 @@ async def test_create_asset_success(
     }
 
     # Act
-    response = await async_client.post("/api/v1/assets", json=payload)
+    response = await async_client.post(
+        "/api/v1/assets", json=payload, headers=auth_headers
+    )
 
     # Assert: проверяем HTTP-ответ
     assert response.status_code == 201
@@ -48,6 +76,7 @@ async def test_create_asset_success(
 async def test_create_duplicate_asset_returns_conflict(
     async_client: AsyncClient,
     test_engine: AsyncEngine,
+    auth_headers: dict[str, str],
 ) -> None:
     """Попытка создать дубликат тикера возвращает 409 Conflict и не плодит записи."""
     # Arrange: создаем первый актив
@@ -57,7 +86,9 @@ async def test_create_duplicate_asset_returns_conflict(
         "asset_type": "crypto",
         "current_price": "68500.0000",
     }
-    first_response = await async_client.post("/api/v1/assets", json=payload)
+    first_response = await async_client.post(
+        "/api/v1/assets", json=payload, headers=auth_headers
+    )
     assert first_response.status_code == 201
 
     # Act: пытаемся создать второй актив с тем же тикером в другом регистре
@@ -67,7 +98,11 @@ async def test_create_duplicate_asset_returns_conflict(
         "asset_type": "crypto",
         "current_price": "69000.0000",
     }
-    second_response = await async_client.post("/api/v1/assets", json=duplicate_payload)
+    second_response = await async_client.post(
+        "/api/v1/assets",
+        json=duplicate_payload,
+        headers=auth_headers,
+    )
 
     # Assert: проверяем код ошибки и отсутствие второй записи в БД
     assert second_response.status_code == 409
@@ -78,7 +113,10 @@ async def test_create_duplicate_asset_returns_conflict(
         assert count_result.scalar_one() == 1
 
 
-async def test_get_asset_by_ticker_success(async_client: AsyncClient) -> None:
+async def test_get_asset_by_ticker_success(
+    async_client: AsyncClient,
+    auth_headers: dict[str, str],
+) -> None:
     """Получение созданного актива по тикеру без учета регистра."""
     # Arrange
     await async_client.post(
@@ -89,10 +127,11 @@ async def test_get_asset_by_ticker_success(async_client: AsyncClient) -> None:
             "asset_type": "stock",
             "current_price": "420.1500",
         },
+        headers=auth_headers,
     )
 
     # Act
-    response = await async_client.get("/api/v1/assets/msft")
+    response = await async_client.get("/api/v1/assets/msft", headers=auth_headers)
 
     # Assert
     assert response.status_code == 200
@@ -103,10 +142,13 @@ async def test_get_asset_by_ticker_success(async_client: AsyncClient) -> None:
 
 async def test_get_nonexistent_asset_returns_not_found(
     async_client: AsyncClient,
+    auth_headers: dict[str, str],
 ) -> None:
     """Запрос несуществующего актива возвращает 404 Not Found."""
     # Act
-    response = await async_client.get("/api/v1/assets/UNKNOWN_TICKER")
+    response = await async_client.get(
+        "/api/v1/assets/UNKNOWN_TICKER", headers=auth_headers
+    )
 
     # Assert
     assert response.status_code == 404
@@ -115,6 +157,7 @@ async def test_get_nonexistent_asset_returns_not_found(
 
 async def test_create_asset_invalid_json_returns_422(
     async_client: AsyncClient,
+    auth_headers: dict[str, str],
 ) -> None:
     """Передача отрицательной цены через HTTP отклоняется FastAPI со статусом 422."""
     # Arrange
@@ -126,7 +169,11 @@ async def test_create_asset_invalid_json_returns_422(
     }
 
     # Act
-    response = await async_client.post("/api/v1/assets", json=invalid_payload)
+    response = await async_client.post(
+        "/api/v1/assets",
+        json=invalid_payload,
+        headers=auth_headers,
+    )
 
     # Assert
     assert response.status_code == 422

@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tradepulse.api.v1.assets import router as assets_router
+from tradepulse.api.v1.auth import router as auth_router
 from tradepulse.core.database import engine, get_db_session
 from tradepulse.core.logger import logger, setup_logging
 
@@ -38,6 +39,7 @@ app = FastAPI(
     title="TradePulse API",
     lifespan=lifespan,
 )
+app.include_router(auth_router, prefix="/api/v1")
 app.include_router(assets_router, prefix="/api/v1")
 
 

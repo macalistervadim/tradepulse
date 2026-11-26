@@ -49,7 +49,9 @@ class AuthService:
                 f"Пользователь с email '{normalized_email}' уже зарегистрирован"
             )
 
-        existing_by_username = await self._uow.users.get_by_username(normalized_username)
+        existing_by_username = await self._uow.users.get_by_username(
+            normalized_username
+        )
         if existing_by_username is not None:
             raise UserAlreadyExistsError(
                 f"Пользователь с username '{normalized_username}' уже зарегистрирован"

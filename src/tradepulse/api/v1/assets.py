@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, status
 
-from tradepulse.api.dependencies import UOWDep
+from tradepulse.api.dependencies import CurrentUserDep, UOWDep
 from tradepulse.schemas.asset import AssetCreate, AssetResponse
 
 router = APIRouter(prefix="/assets", tags=["Assets"])
@@ -15,8 +15,9 @@ router = APIRouter(prefix="/assets", tags=["Assets"])
 async def create_asset(
     payload: AssetCreate,
     uow: UOWDep,
+    current_user: CurrentUserDep,
 ) -> AssetResponse:
-    # 1. Проверяем бизнес-правило уникальности тикера
+    _ = current_user
     existing_asset = await uow.assets.get_by_ticker(payload.ticker)
     if existing_asset:
         raise HTTPException(
@@ -24,15 +25,12 @@ async def create_asset(
             detail=f"Актив с тикером '{payload.ticker}' уже зарегистрирован в системе",
         )
 
-    # 2. Создаем сущность через репозиторий в рамках транзакции UoW
     asset = await uow.assets.add(
         ticker=payload.ticker.upper(),
         name=payload.name,
         asset_type=payload.asset_type,
         current_price=payload.current_price,
     )
-
-    # Фиксация произойдет автоматически при успешном выходе из генератора зависимости get_uow
     return AssetResponse.model_validate(asset)
 
 
@@ -44,7 +42,9 @@ async def create_asset(
 async def get_asset(
     ticker: str,
     uow: UOWDep,
+    current_user: CurrentUserDep,
 ) -> AssetResponse:
+    _ = current_user
     asset = await uow.assets.get_by_ticker(ticker)
     if not asset:
         raise HTTPException(

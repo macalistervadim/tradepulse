@@ -12,6 +12,7 @@ class IUnitOfWork(ABC):
     """Абстрактный интерфейс паттерна Unit of Work."""
 
     assets: AssetRepository
+    users: UserRepository
 
     async def __aenter__(self) -> "IUnitOfWork":
         return self

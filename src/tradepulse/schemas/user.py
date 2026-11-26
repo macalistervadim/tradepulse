@@ -35,8 +35,12 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     """Входная схема аутентификации по логину (email или username) и паролю."""
 
-    login: str = Field(..., min_length=1, max_length=255, examples=["trader@tradepulse.io"])
-    password: str = Field(..., min_length=1, max_length=128, examples=["StrongPass123!"])
+    login: str = Field(
+        ..., min_length=1, max_length=255, examples=["trader@tradepulse.io"]
+    )
+    password: str = Field(
+        ..., min_length=1, max_length=128, examples=["StrongPass123!"]
+    )
 
     @field_validator("login")
     @classmethod
