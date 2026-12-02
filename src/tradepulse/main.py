@@ -3,11 +3,13 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tradepulse.api.v1.assets import router as assets_router
 from tradepulse.api.v1.auth import router as auth_router
+from tradepulse.core.config import settings
 from tradepulse.core.database import engine, get_db_session
 from tradepulse.core.logger import logger, setup_logging
 
@@ -39,6 +41,15 @@ app = FastAPI(
     title="TradePulse API",
     lifespan=lifespan,
 )
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "X-Request-ID"],
+)
+
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(assets_router, prefix="/api/v1")
 

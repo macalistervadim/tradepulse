@@ -1,4 +1,4 @@
-from pydantic import Field, computed_field
+from pydantic import Field, computed_field, field_validator
 from pydantic_core import MultiHostUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -45,6 +45,26 @@ class Settings(BaseSettings):
                 path=self.POSTGRES_DB,
             )
         )
+
+    cors_origins: str | list[str] = Field(
+        default=[
+            "http://localhost:3000",
+            "http://localhost:5173",
+        ]
+    )
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, value: object) -> object:
+        """Поддерживает ввод origins строкой через запятую или списком."""
+        if isinstance(value, str):
+            raw = value.strip()
+            if not raw:
+                return []
+            if raw.startswith("["):
+                return value
+            return [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
+        return value
 
 
 settings = Settings()  # type: ignore[call-arg]
