@@ -12,6 +12,7 @@ from tradepulse.api.v1.auth import router as auth_router
 from tradepulse.core.config import settings
 from tradepulse.core.database import engine, get_db_session
 from tradepulse.core.logger import logger, setup_logging
+from tradepulse.core.telemetry import setup_logfire
 
 DBSessionDep = Annotated[AsyncSession, Depends(get_db_session)]
 
@@ -42,6 +43,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -49,6 +51,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept", "X-Request-ID"],
 )
+
+setup_logfire(app=app, engine=engine, app_settings=settings)
 
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(assets_router, prefix="/api/v1")

@@ -1,6 +1,10 @@
+from typing import Literal
+
 from pydantic import Field, computed_field, field_validator
 from pydantic_core import MultiHostUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+LogfireSendMode = bool | Literal["if-token-present"] | None
 
 
 class Settings(BaseSettings):
@@ -20,6 +24,7 @@ class Settings(BaseSettings):
     POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: int = 5432
     POSTGRES_DB: str = "tradepulse_db"
+
     # Параметры пула соединений
     DB_POOL_SIZE: int = 10
     DB_MAX_OVERFLOW: int = 20
@@ -30,6 +35,11 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
+
+    # Настройки Logfire
+    logfire_token: str | None = None
+    logfire_service_name: str = "tradepulse-api"
+    logfire_send_to_logfire: LogfireSendMode = False
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -64,6 +74,22 @@ class Settings(BaseSettings):
             if raw.startswith("["):
                 return value
             return [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
+        return value
+
+    @field_validator("logfire_send_to_logfire", mode="before")
+    @classmethod
+    def parse_logfire_send_mode(cls, value: object) -> object:
+        """Приводит строковые значения из .env к bool, 'if-token-present' или None."""
+        if isinstance(value, str):
+            normalized = value.strip().lower()
+            if normalized in {"1", "true", "yes", "on"}:
+                return True
+            if normalized in {"0", "false", "no", "off"}:
+                return False
+            if normalized == "if-token-present":
+                return "if-token-present"
+            if normalized in {"", "none", "null"}:
+                return None
         return value
 
 
