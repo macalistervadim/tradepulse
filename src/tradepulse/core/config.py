@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     sentry_traces_sample_rate: float = Field(default=0.0, ge=0.0, le=1.0)
     sentry_send_default_pii: bool = False
 
+    # Настройки Prometheus
+    metrics_enabled: bool = True
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def database_url(self) -> str:

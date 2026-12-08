@@ -132,11 +132,48 @@ services:
       - observability
     restart: unless-stopped
     
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: tradepulse-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - tradepulse-network
+    profiles:
+      - observability
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: tradepulse-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - tradepulse-network
+    profiles:
+      - observability
+    restart: unless-stopped
+    
 volumes:
   postgres_data:
     driver: local
   postgres_dev_data:
   bugsink_data:
+  prometheus_data:
+  grafana_data:
 
 networks:
   tradepulse-network:

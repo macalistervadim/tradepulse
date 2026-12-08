@@ -1,9 +1,12 @@
+import time
 import uuid
 
 import sentry_sdk
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.types import ASGIApp
+
+from tradepulse.core.metrics import observe_http_request
 
 
 def _resolve_route_pattern(request: Request) -> str:
@@ -58,3 +61,34 @@ class RequestErrorGroupingMiddleware(BaseHTTPMiddleware):
 
         response.headers["X-Request-ID"] = request_id
         return response
+
+
+class PrometheusMetricsMiddleware(BaseHTTPMiddleware):
+    """Записывает счетчик и длительность HTTP-запросов для Prometheus."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        super().__init__(app)
+
+    async def dispatch(
+        self,
+        request: Request,
+        call_next: RequestResponseEndpoint,
+    ) -> Response:
+        if request.url.path == "/metrics":
+            return await call_next(request)
+
+        started_at = time.perf_counter()
+        status_code = 500
+        try:
+            response = await call_next(request)
+            status_code = response.status_code
+            return response
+        finally:
+            route_pattern = _resolve_route_pattern(request)
+            elapsed = time.perf_counter() - started_at
+            observe_http_request(
+                method=request.method,
+                route=route_pattern,
+                status_code=status_code,
+                duration_seconds=elapsed,
+            )

@@ -1,8 +1,8 @@
 from typing import Any
 
-from fastapi import FastAPI
 import logfire
 import sentry_sdk
+from fastapi import FastAPI
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.starlette import StarletteIntegration
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -41,7 +41,9 @@ def _make_before_send(
 ) -> Any:
     """Формирует хук before_send с учетом настройки отправки PII."""
 
-    def before_send(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any] | None:
+    def before_send(
+        event: dict[str, Any], hint: dict[str, Any]
+    ) -> dict[str, Any] | None:
         del hint
         if not send_default_pii:
             event.pop("user", None)

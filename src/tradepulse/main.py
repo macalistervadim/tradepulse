@@ -2,18 +2,22 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tradepulse.api.middleware import RequestErrorGroupingMiddleware
+from tradepulse.api.middleware import (
+    PrometheusMetricsMiddleware,
+    RequestErrorGroupingMiddleware,
+)
 from tradepulse.api.v1.assets import router as assets_router
 from tradepulse.api.v1.auth import router as auth_router
 from tradepulse.core.config import settings
 from tradepulse.core.database import engine, get_db_session
 from tradepulse.core.logger import logger, setup_logging
-from tradepulse.core.telemetry import setup_logfire
+from tradepulse.core.metrics import render_prometheus_metrics
+from tradepulse.core.telemetry import setup_logfire, setup_sentry
 
 DBSessionDep = Annotated[AsyncSession, Depends(get_db_session)]
 
@@ -44,6 +48,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+setup_sentry(settings)
 
 app.add_middleware(
     CORSMiddleware,
@@ -53,6 +58,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Accept", "X-Request-ID"],
 )
 app.add_middleware(RequestErrorGroupingMiddleware)
+app.add_middleware(PrometheusMetricsMiddleware)
 
 setup_logfire(app=app, engine=engine, app_settings=settings)
 
@@ -74,3 +80,13 @@ async def healthcheck(
         "database": "connected",
         "postgres_version": str(db_version),
     }
+
+
+@app.get("/metrics")
+async def metrics_endpoint() -> Response:
+    """Отдает метрики приложения в формате Prometheus."""
+    if not settings.metrics_enabled:
+        raise HTTPException(status_code=404, detail="Metrics disabled")
+
+    payload, content_type = render_prometheus_metrics()
+    return Response(content=payload, media_type=content_type)
