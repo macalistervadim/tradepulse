@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     logfire_service_name: str = "tradepulse-api"
     logfire_send_to_logfire: LogfireSendMode = False
 
+    # Настройки Sentry / Bugsink
+    sentry_dsn: str | None = None
+    sentry_traces_sample_rate: float = Field(default=0.0, ge=0.0, le=1.0)
+    sentry_send_default_pii: bool = False
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def database_url(self) -> str:

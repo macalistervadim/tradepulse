@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tradepulse.api.middleware import RequestErrorGroupingMiddleware
 from tradepulse.api.v1.assets import router as assets_router
 from tradepulse.api.v1.auth import router as auth_router
 from tradepulse.core.config import settings
@@ -51,6 +52,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept", "X-Request-ID"],
 )
+app.add_middleware(RequestErrorGroupingMiddleware)
 
 setup_logfire(app=app, engine=engine, app_settings=settings)
 

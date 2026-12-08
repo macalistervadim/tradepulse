@@ -113,11 +113,30 @@ services:
     profiles:
       - dev
       - tools
-
+  
+  bugsink:
+    image: bugsink/bugsink:latest
+    container_name: tradepulse-bugsink
+    ports:
+      - "8001:8000"
+    environment:
+      SECRET_KEY: ${BUGSINK_SECRET_KEY:-change-me-in-production-secret-key}
+      CREATE_SUPERUSER: ${BUGSINK_SUPERUSER:-admin@tradepulse.local:admin}
+      PORT: "8000"
+      BEHIND_HTTPS_PROXY: "True"
+    volumes:
+      - bugsink_data:/app/data
+    networks:
+      - tradepulse-network
+    profiles:
+      - observability
+    restart: unless-stopped
+    
 volumes:
   postgres_data:
     driver: local
   postgres_dev_data:
+  bugsink_data:
 
 networks:
   tradepulse-network:
