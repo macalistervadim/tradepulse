@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "chapter-**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    env:
+      ENVIRONMENT: test
+      DEBUG: "false"
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: tradepulse_test
+      POSTGRES_PASSWORD: tradepulse_test_password
+      POSTGRES_DB: tradepulse_test
+      DATABASE_URL: postgresql+asyncpg://tradepulse_test:tradepulse_test_password@localhost:5432/tradepulse_test
+      JWT_SECRET_KEY: ci-test-secret-key-at-least-32-chars-long-123456
+      METRICS_ENABLED: "true"
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: tradepulse_test
+          POSTGRES_PASSWORD: tradepulse_test_password
+          POSTGRES_DB: tradepulse_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv and configure cache
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install project dependencies
+        run: uv sync --locked --all-extras --dev
+
+      - name: Check formatting with Ruff
+        run: uv run ruff format --check .
+
+      - name: Lint code with Ruff
+        run: uv run ruff check .
+
+      - name: Typecheck with mypy
+        run: uv run mypy
+
+      - name: Run pytest
+        run: uv run pytest
