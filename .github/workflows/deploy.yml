@@ -1,0 +1,49 @@
+name: Deploy to VDS
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types:
+      - completed
+    branches:
+      - main
+      - "chapter-07-cicd-github-actions"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git branch or tag to deploy"
+        required: true
+        default: "chapter-07-cicd-github-actions"
+
+concurrency:
+  group: deploy-tradepulse-vds
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy TradePulse to VDS over SSH
+        uses: appleboy/ssh-action@v1.1.0
+        with:
+          host: ${{ secrets.VDS_HOST }}
+          port: ${{ secrets.VDS_PORT }}
+          username: ${{ secrets.VDS_USER }}
+          key: ${{ secrets.VDS_SSH_KEY }}
+          script: |
+            set -euo pipefail
+
+            TARGET_REF="${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event.workflow_run.head_branch }}"
+
+            cd /opt/tradepulse
+            git fetch --all --prune
+            git checkout "$TARGET_REF"
+            git pull --ff-only origin "$TARGET_REF"
+
+            docker compose --profile prod up -d --build
+            docker compose --profile prod exec -T api alembic upgrade head
+            docker compose --profile prod ps
