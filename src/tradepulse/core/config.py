@@ -56,6 +56,9 @@ class Settings(BaseSettings):
     redis_cache_ttl_seconds: int = Field(default=60, ge=1, le=86400)
     redis_enabled: bool = Field(default=True)
 
+    scheduler_enabled: bool = Field(default=True)
+    scheduler_warm_cache_interval_seconds: int = Field(default=300, ge=10, le=86400)
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def database_url(self) -> str:

@@ -19,6 +19,7 @@ from tradepulse.core.logger import logger, setup_logging
 from tradepulse.core.metrics import render_prometheus_metrics
 from tradepulse.core.redis import check_redis_health, create_redis_client
 from tradepulse.core.telemetry import setup_logfire, setup_sentry
+from tradepulse.core.scheduler import create_scheduler
 
 DBSessionDep = Annotated[AsyncSession, Depends(get_db_session)]
 
@@ -47,14 +48,25 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         else:
             logger.warning("Redis недоступен при старте, работаем в режиме фолбэка")
 
+    # Инициализация планировщика APScheduler (если включен в настройках)
+    scheduler = None
+    if settings.scheduler_enabled:
+        scheduler = create_scheduler(redis_client)
+        scheduler.start()
+        logger.info("Планировщик APScheduler запущен")
+
     try:
         yield
     finally:
+        # Корректное закрытие соединений при остановке (от задач к БД)
+        if scheduler is not None:
+            scheduler.shutdown(wait=False)
+            logger.info("Планировщик APScheduler остановлен")
+
         if redis_client is not None:
             await redis_client.aclose()
             logger.info("Соединение с Redis закрыто")
 
-        # Корректное закрытие соединений при остановке
         await engine.dispose()
         logger.info("Пул соединений с PostgreSQL закрыт")
 
