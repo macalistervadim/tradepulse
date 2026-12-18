@@ -57,6 +57,7 @@ services:
     restart: unless-stopped
     depends_on:
       - postgres
+      - redis
     ports:
       - "8000:8000"
     environment:
@@ -79,6 +80,7 @@ services:
     container_name: tradepulse-api-dev
     depends_on:
       - postgres
+      - redis
     command: >
       uvicorn tradepulse.main:app
       --app-dir src
@@ -167,6 +169,29 @@ services:
       - observability
     restart: unless-stopped
     
+  redis:
+    image: redis:7-alpine
+    container_name: tradepulse-redis
+    profiles:
+      - dev
+      - test
+      - prod
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    networks:
+      - tradepulse-network
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    
 volumes:
   postgres_data:
     driver: local
@@ -174,6 +199,7 @@ volumes:
   bugsink_data:
   prometheus_data:
   grafana_data:
+  redis_data:
 
 networks:
   tradepulse-network:
