@@ -1,8 +1,9 @@
 from collections.abc import AsyncGenerator
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tradepulse.core.database import get_db_session
@@ -28,6 +29,11 @@ async def get_uow() -> AsyncGenerator[IUnitOfWork]:
     uow = UnitOfWork()
     async with uow:
         yield uow
+
+
+def get_redis(request: Request) -> Redis | None:
+    """Возвращает асинхронный клиент Redis из состояния приложения."""
+    return getattr(request.app.state, "redis", None)
 
 
 # Типизированный псевдоним зависимости для чистой инъекции в контроллеры и сервисы

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import Field, computed_field, field_validator
+from pydantic import Field, RedisDsn, computed_field, field_validator
 from pydantic_core import MultiHostUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -48,6 +48,13 @@ class Settings(BaseSettings):
 
     # Настройки Prometheus
     metrics_enabled: bool = True
+
+    redis_url: RedisDsn = Field(default="redis://redis:6379/0")
+    redis_max_connections: int = Field(default=20, ge=1, le=500)
+    redis_socket_timeout_seconds: float = Field(default=1.0, gt=0)
+    redis_socket_connect_timeout_seconds: float = Field(default=1.0, gt=0)
+    redis_cache_ttl_seconds: int = Field(default=60, ge=1, le=86400)
+    redis_enabled: bool = Field(default=True)
 
     @computed_field  # type: ignore[prop-decorator]
     @property

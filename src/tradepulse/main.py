@@ -17,6 +17,7 @@ from tradepulse.core.config import settings
 from tradepulse.core.database import engine, get_db_session
 from tradepulse.core.logger import logger, setup_logging
 from tradepulse.core.metrics import render_prometheus_metrics
+from tradepulse.core.redis import check_redis_health, create_redis_client
 from tradepulse.core.telemetry import setup_logfire, setup_sentry
 
 DBSessionDep = Annotated[AsyncSession, Depends(get_db_session)]
@@ -24,7 +25,7 @@ DBSessionDep = Annotated[AsyncSession, Depends(get_db_session)]
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    setup_logging(env="dev")
+    setup_logging(env=settings.environment)
     logger.info("Инициализация сервиса TradePulse", version="0.1.0")
 
     # Проверка доступности базы данных при старте
@@ -36,11 +37,26 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.error("Не удалось подключиться к PostgreSQL", error=str(exc))
         raise
 
-    yield
+    # Инициализация и проверка Redis (кэш не должен валить старт при временном сбое)
+    redis_client = create_redis_client() if settings.redis_enabled else None
+    app.state.redis = redis_client
 
-    # Корректное закрытие соединений при остановке
-    await engine.dispose()
-    logger.info("Пул соединений с PostgreSQL закрыт")
+    if redis_client is not None:
+        if await check_redis_health(redis_client):
+            logger.info("Успешное подключение к пулу Redis")
+        else:
+            logger.warning("Redis недоступен при старте, работаем в режиме фолбэка")
+
+    try:
+        yield
+    finally:
+        if redis_client is not None:
+            await redis_client.aclose()
+            logger.info("Соединение с Redis закрыто")
+
+        # Корректное закрытие соединений при остановке
+        await engine.dispose()
+        logger.info("Пул соединений с PostgreSQL закрыт")
 
 
 app = FastAPI(
