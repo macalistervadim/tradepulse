@@ -107,6 +107,8 @@ class Settings(BaseSettings):
         default="[https://gigachat.devices.sberbank.ru/api/v1/chat/completions](https://gigachat.devices.sberbank.ru/api/v1/chat/completions)"
     )
     gigachat_verify_ssl: bool = Field(default=True)
+
+    llm_job_result_ttl_seconds: int = Field(default=3600, ge=60, le=86400)
     
     @field_validator("cors_origins", mode="before")
     @classmethod
