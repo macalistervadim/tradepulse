@@ -86,6 +86,28 @@ class Settings(BaseSettings):
     celery_task_time_limit_seconds: int = Field(default=300, ge=10, le=3600)
     celery_task_soft_time_limit_seconds: int = Field(default=240, ge=5, le=3500)
 
+    llm_provider: LLMProvider = Field(default="yandex_gpt")
+    llm_timeout_seconds: float = Field(default=20.0, gt=1.0, le=120.0)
+    llm_cache_ttl_seconds: int = Field(default=900, ge=30, le=86400)
+
+    yandex_gpt_folder_id: str = Field(default="")
+    yandex_gpt_api_key: SecretStr = Field(default=SecretStr(""))
+    yandex_gpt_model_uri: str = Field(default="")
+    yandex_gpt_url: str = Field(
+        default="[https://llm.api.cloud.yandex.net/foundationModels/v1/completion](https://llm.api.cloud.yandex.net/foundationModels/v1/completion)"
+    )
+
+    gigachat_auth_key: SecretStr = Field(default=SecretStr(""))
+    gigachat_scope: str = Field(default="GIGACHAT_API_PERS")
+    gigachat_model: str = Field(default="GigaChat")
+    gigachat_oauth_url: str = Field(
+        default="[https://ngw.devices.sberbank.ru:9443/api/v2/oauth](https://ngw.devices.sberbank.ru:9443/api/v2/oauth)"
+    )
+    gigachat_chat_url: str = Field(
+        default="[https://gigachat.devices.sberbank.ru/api/v1/chat/completions](https://gigachat.devices.sberbank.ru/api/v1/chat/completions)"
+    )
+    gigachat_verify_ssl: bool = Field(default=True)
+    
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: object) -> object:

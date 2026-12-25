@@ -11,6 +11,7 @@ dependencies = [
     "celery>=5.7.0",
     "email-validator>=2.4.0",
     "fastapi>=0.143.1",
+    "httpx>=0.28.1",
     "logfire[fastapi,sqlalchemy]>=6.1.0",
     "prometheus-client>=0.26.0",
     "pwdlib[argon2]>=0.4.2",
