@@ -8,6 +8,7 @@ dependencies = [
     "alembic>=1.14.0",
     "apscheduler>=3.11.3",
     "asyncpg>=0.29.0",
+    "celery>=5.7.0",
     "email-validator>=2.4.0",
     "fastapi>=0.143.1",
     "logfire[fastapi,sqlalchemy]>=6.1.0",

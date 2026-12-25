@@ -100,6 +100,50 @@ services:
       - tradepulse-network
     profiles:
       - dev
+    
+  celery-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tradepulse-celery-worker
+    command: >
+      uv run celery -A tradepulse.worker.celery_app:celery_app
+      worker --loglevel=info --concurrency=2
+    env_file:
+      - .env
+    profiles:
+      - dev
+      - prod
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - tradepulse-network
+    restart: unless-stopped
+
+  celery-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tradepulse-celery-beat
+    command: >
+      uv run celery -A tradepulse.worker.celery_app:celery_app
+      beat --loglevel=info
+    env_file:
+      - .env
+    profiles:
+      - dev
+      - prod
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - tradepulse-network
+    restart: unless-stopped
 
   # ---------------------------------------------------------
   # 4. Вспомогательная утилита: почтовая заглушка Mailpit

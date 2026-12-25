@@ -81,6 +81,11 @@ class Settings(BaseSettings):
         ]
     )
 
+    celery_broker_url: RedisDsn = Field(default="redis://redis:6379/1")
+    celery_result_backend: RedisDsn = Field(default="redis://redis:6379/2")
+    celery_task_time_limit_seconds: int = Field(default=300, ge=10, le=3600)
+    celery_task_soft_time_limit_seconds: int = Field(default=240, ge=5, le=3500)
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: object) -> object:
